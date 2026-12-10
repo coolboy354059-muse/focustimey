@@ -1,0 +1,36 @@
+name: Build focustimey.exe
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PyInstaller
+        run: pip install pyinstaller
+
+      - name: Build the exe
+        run: pyinstaller --onefile --windowed --name focustimey focustimey.py
+
+      - name: Upload the exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: focustimey-windows
+          path: dist/focustimey.exe
+
+      - name: Publish a release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" dist/focustimey.exe --title "focustimey ${{ github.ref_name }}" --notes "Download focustimey.exe below and double-click it to run. No install needed."
